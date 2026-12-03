@@ -694,7 +694,7 @@ def main(argv=()):
         check_trust_reader(file.name, file.read_text())
         if file.name not in ('UI.lua', 'CallUI.lua'):
             assert 'SetText' not in file.read_text(), 'Only the UI may set text directly'
-    assert '## Version: 1.3.2' in toc
+    assert '## Version: 1.3.3' in toc
     assert 'OnUpdate' not in addon_text, 'Unexpected OnUpdate script'
     if jobs == 1:
         subprocess.run([sys.executable, '-I', '-B', 'test/test_verify.py'], cwd=ROOT, check=True)
@@ -721,7 +721,7 @@ def main(argv=()):
     subprocess.run(['git', 'diff', '--check'], cwd=ROOT, check=True)
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=True)
-    archive = dist / 'LayerEnemies-1.3.2.zip'
+    archive = dist / 'LayerEnemies-1.3.3.zip'
     # the archive is the TOC's files plus the exact MEDIA set and README; anything else
     # in the addon folder (a stray file, a test folder) fails here instead of shipping
     shipped = payload_files(listed)
@@ -764,8 +764,9 @@ def main(argv=()):
         'live_remote_reports': 'War Effort 1.6.x and HeadHunter as a member, the Spy family and three guild '
                                'incident addons read-only, LEGW1 own sightings and relays; shown as reported, '
                                'not confirmed',
-        'ask_for_invite': 'Single-host hops remain one request; hop-any clicks query WHO once with UI suppressed, consider 49 rows, use at most 8 attempts/round at 1 s for 45 rounds, 10 s between clicks; retry throttled heads and re-ask unknown same-zone hosts once at +3/+10 s; guild chat is never sent or drafted; no-host clicks use WHO; hidden-build r2 requests have estimated 10/hour and combat guards',
+        'ask_for_invite': 'Single-host hops remain one request; hop-any clicks query WHO once with UI suppressed, consider 49 rows, use at most 8 attempts/round at 1 s for 45 rounds, 10 s between clicks; retry throttled heads and re-ask unknown same-zone hosts once at +3/+10 s; guild chat is never sent or drafted; no-host clicks use WHO; all four host requests carry r3; hidden-build requests retain estimated 10/hour and combat guards',
         'auto_accept_leave': 'On by default, saved: only the asked inviter (120 s, not grouped/instance); hidden-build host transfer plus fresh same-zone reply adopts equality evidence, phase same/refused at 3 s or proxy fallback; hidden/blind leave waits for readable combat end; numeric-build behavior unchanged',
+        'same_layer_decline': 'Click-started unaccepted ask <=120s, asked name, exact sixth=false, readable nonfriend/nonguild, ungrouped outside instances; at most five attempts per ask; distrust after a same-marked host moves us lasts until reload; no saved state or new send route',
         'guild_host': 'Off until turned on, then saved (guildHost boolean, ON line at login); guild members only, guild name readable and unchanged; at most one InviteUnit per request, 10 s apart, 6 per 600 s; never in combat; refused beside LayerSwap or Bulo',
         'networks': 'Public by default (first-login line once); /le net guild|public, per-network switches, /le share on|off, window switches',
         'sends': 'LayerSwap/WHISPER, LEGW1/GUILD (including K1 own-death, share switch, 1/120s and 5/30min; 1.2.1 G on-my-way from the Call help click, 1/10s and 6/600s), LFSw/GUILD Q, WEFF1 (GUILD, PARTY, RAID, WHISPER) and '

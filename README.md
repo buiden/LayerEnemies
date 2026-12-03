@@ -1,5 +1,41 @@
 # LayerEnemies
 
+## 1.3.3
+
+All four addon-host hop requests now carry `r3`, after any layer clause and
+before the position. Source-read compatibility covers LayerSwap **1.14.69**,
+Bulo **3.0.49**, and the older **1.14.44 / 3.0.37** readers. Replies distinguish
+available (`h`), skipped (`s`), paused (`p`), hosting off (`o`) and unspecified
+(`-`); only `h` counts as hosting. LE's guild host still accepts any request
+mark, including none, and still sends only `h` and `-` in heard replies.
+
+During a hop you clicked, LE now declines an invite only when the game's sixth
+invite argument is exactly false (the donors' “same layer” signal), the ask is
+still unaccepted and no more than 120 seconds old, the inviter is a name that
+ask reached, and readable friend/guild checks say they are neither a friend
+nor a guildmate. It does this only outside groups and instances, at most five
+attempts per ask; the sixth and unreadable/social cases are left to you, not
+auto-accepted. The ask remains open for another host. If a host marked same
+layer nevertheless moves you, LE declines no more invites until reload. This
+also applies with Auto accept and leave off; it adds no option, saved field,
+new send or repeat ask. Without a click-started ask nothing is declined.
+
+Wire-byte examples (zone 100, position 20.0,30.0): the three previously
+unmarked forms gain three bytes; the token form replaces same-length `r2`.
+Every emitted line remains below 255 bytes.
+
+| Hop builder / clause | 1.3.2 bytes | 1.3.3 bytes |
+|---|---:|---:|
+| `line` / `want 7-12` | 38 | 41 |
+| `lineNot` / `not 7-0` | 36 | 39 |
+| `lineBlind` / no clause | 28 | 31 |
+| `lineToken` / `not 8-9` | 39 | 39 |
+
+The sixth argument's meaning is the donors' reading, unproven by us. If it is
+absent, LE declines nothing and retains the previous invite behavior.
+**Not tested in game** (alpha, owner's decision); source checks and offline
+tests do not establish actual host admission, event timing or popup behavior.
+
 ## 1.3.2
 
 ### Works with new LayerSwap and Bulo, and "same layer" on hidden-ID builds
