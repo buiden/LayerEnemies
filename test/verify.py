@@ -542,8 +542,6 @@ def harness_list():
             names.append(m[2])
     count = re.search(r'\x1eCOUNT (\d+)', out)
     assert count and int(count[1]) == len(names) > 0, 'harness --list incomplete'
-    for file, prefix in RULES3_SUITES.items():
-        assert (ROOT / file).is_file() and any(n.startswith(prefix) for n in names), file + ' not loaded'
     return names
 
 
@@ -718,6 +716,8 @@ def main(argv=()):
     counts = re.search(r'RESULT: (\d+) tests passed, (\d+) failed, (\d+) assertions', tests.stdout)
     assert counts and int(counts[2]) == 0
     assert int(counts[1]) > 0, 'the harness ran no tests'
+    for file, prefix in RULES3_SUITES.items():
+        assert (ROOT / file).is_file() and ('PASS ' + prefix) in tests.stdout, file + ' not run'
     subprocess.run(['git', 'diff', '--check'], cwd=ROOT, check=True)
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=True)
