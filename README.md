@@ -12,13 +12,15 @@ mark, including none, and still sends only `h` and `-` in heard replies.
 During a hop you clicked, LE now declines an invite only when the game's sixth
 invite argument is exactly false (the donors' “same layer” signal), the ask is
 still unaccepted and no more than 120 seconds old, the inviter is a name that
-ask reached, and readable friend/guild checks say they are neither a friend
-nor a guildmate. It does this only outside groups and instances, at most five
-attempts per ask; the sixth and unreadable/social cases are left to you, not
-auto-accepted. The ask remains open for another host. If a host marked same
-layer nevertheless moves you, LE declines no more invites until reload. This
-also applies with Auto accept and leave off; it adds no option, saved field,
-new send or repeat ask. Without a click-started ask nothing is declined.
+ask reached, and a fully readable guild roster and character friend list have
+no matching name. Any match protects the invite, even an offline member or a
+namesake in another realm; missing, partial or unreadable lists also leave it
+to you. It does this only outside groups and instances, at most five attempts
+per ask; the sixth and unreadable/social cases are left to you, not auto-accepted.
+A declined same-layer invite doesn't end the search; any other invite does, as before.
+If a host marked same layer nevertheless moves you, LE declines no more invites
+until reload. This also applies with Auto accept and leave off; it adds no option,
+saved field, new send or repeat ask. Without a click-started ask nothing is declined.
 
 Wire-byte examples (zone 100, position 20.0,30.0): the three previously
 unmarked forms gain three bytes; the token form replaces same-length `r2`.

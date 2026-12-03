@@ -75,9 +75,16 @@ local function wireMocks(N)
     end
     return state
 end
+local function friends(rows)
+    C_FriendList.GetNumFriends=function() return #rows end
+    C_FriendList.GetFriendInfoByIndex=function(i) return rows[i] end
+    C_FriendList.GetFriendInfo=function(query)
+        for _,row in ipairs(rows) do if row.name==query then return row end end
+    end
+end
 local function setup()
     local N=H.hopLoad(); local M=N.Main
-    C_FriendList.GetFriendInfo=function() return nil end
+    friends({})
     H.roster({{"Guild Birch",true}})
     local state=wireMocks(N)
     H.hopClick(N); H.deliver("WHO_LIST_UPDATE")
@@ -129,6 +136,59 @@ for _,mode in ipairs({"no ask","unasked","expired","accepted","grouped","instanc
         eq(state.declines,0); eq(H.accepts(),0); eq(H.leaves(),0); eq(#H.sent(),calls); eq(state.hides,0); no(M.error)
     end)
 end
+-- Social protection is not guild-host eligibility: any matching character name,
+-- including offline and other-realm namesakes, must leave this invite to the player.
+local socialCases={
+    {"not in roster or friends",function() friends({{name="Other Pine",connected=false}}) end,false,1},
+    {"online guildmate",function() H.roster({{"Seeker a",true}}) end,true},
+    {"offline guildmate",function() H.roster({{"Seeker a",false}}) end,true},
+    {"guildmate plus other realm namesake",function() H.roster({{"Seeker a",true},{"Seeker a-OtherRealm",true}}) end,true},
+    {"guild namesake only",function() H.roster({{"Seeker a-OtherRealm",false}}) end,true},
+    {"guild own realm form",function() H.roster({{"Seeker a-TestRealm",false}}) end,true},
+    {"guild online flag nil",function() H.roster({{"Seeker a"}}) end,true},
+    {"guild online flag numeric",function() H.roster({{"Seeker a",1}}) end,true},
+    {"guild online flag secret",function() H.roster({{"Seeker a",H.secret}}) end,true},
+    {"guild empty roster name",function() H.roster({{"",true}}) end},
+    {"guild unreadable roster",function() GetGuildRosterInfo=function() error("unreadable") end end},
+    {"guild partial roster",function() GetNumGuildMembers=function() return 2 end end},
+    {"guild secret roster name",function() H.roster({{H.secret,true}}) end},
+    {"guild missing count",function() GetNumGuildMembers=nil end},
+    {"guild empty roster",function() H.roster({}) end},
+    {"guild count changed",function()
+        local calls=0; GetNumGuildMembers=function() calls=calls+1; return calls==1 and 1 or 2 end
+    end},
+    {"offline friend",function() friends({{name="Seeker a",connected=false}}) end,true},
+    {"offline friend namesake",function() friends({{name="Seeker a-OtherRealm",connected=false}}) end,true},
+    {"friend own realm form",function() friends({{name="Seeker a-TestRealm",connected=false}}) end,true},
+    {"friend online flag nil",function() friends({{name="Seeker a-OtherRealm"}}) end,true},
+    {"friend empty row name",function() friends({{name="",connected=true}}) end},
+    {"friend missing count",function() C_FriendList.GetNumFriends=nil end},
+    {"friend secret count",function() C_FriendList.GetNumFriends=function() return H.secret end end},
+    {"friend fractional count",function() C_FriendList.GetNumFriends=function() return 1.5 end end},
+    {"friend excessive count",function() C_FriendList.GetNumFriends=function() return 1001 end end},
+    {"friend unreadable row",function()
+        friends({{name="Other Pine"}}); C_FriendList.GetFriendInfoByIndex=function() error("unreadable") end
+    end},
+    {"friend partial list",function() C_FriendList.GetNumFriends=function() return 1 end end},
+    {"friend secret row name",function() friends({{name=H.secret}}); C_FriendList.GetFriendInfo=function() end end},
+    {"friend count changed",function()
+        local calls=0; C_FriendList.GetNumFriends=function() calls=calls+1; return calls==1 and 0 or 1 end
+    end},
+    {"guild match beside unreadable row",function() H.roster({{"",true},{"Seeker a",false}}) end,true},
+    {"friend match beside unreadable row",function() friends({{name=""},{name="Seeker a-OtherRealm",connected=false}}) end,true},
+}
+for _,row in ipairs(socialCases) do
+    test("SameLayer: social evidence "..row[1],function()
+        local N,M,state=setup(); local p=M.invite.pending; local sends=#H.sent()
+        row[2](); invite("Seeker a",false)
+        eq(state.declines,row[4] or 0,"social evidence must not authorize a decline")
+        eq(H.accepts(),0,"same-layer social invite is never auto-accepted")
+        eq(H.leaves(),0); eq(state.hides,0); eq(#H.sent(),sends)
+        eq(M.invite.pending,p); no(M.error)
+        -- Reset changing-count fixtures before inspecting the same tri-state independently.
+        row[2](); eq(N.Adapters.socialContact("Seeker a"),row[3],"social classification")
+    end)
+end
 for _,kind in ipairs({"nil","secret","true"}) do
     test("SameLayer: other or absent shard preserves old accept "..kind,function()
         local N,M,state=setup(); local mark
@@ -136,6 +196,34 @@ for _,kind in ipairs({"nil","secret","true"}) do
         invite("Seeker a",mark); eq(state.declines,0); eq(H.accepts(),1); no(M.error)
     end)
 end
+local roundCases={
+    {"stranger",function() return "Unknown Pine",false end},
+    {"asked host expired",function() H.clock(H.clock()+120.01); return "Seeker a",false end},
+    {"friend",function() friends({{name="Seeker a",connected=false}}); return "Seeker a",false end},
+    {"unknown social",function() C_FriendList.GetNumFriends=nil; return "Seeker a",false end},
+    {"decline cap spent",function(M) M.invite.pending.sameDeclines=5; return "Seeker a",false end},
+    {"decline call throws",function() DeclineGroup=function() error("refused") end; return "Seeker a",false end},
+    {"other layer",function() return "Seeker a",true end,1},
+    {"absent shard",function() return "Seeker a",nil end,1},
+}
+for _,row in ipairs(roundCases) do
+    test("SameLayer: nondeclined invite stops round "..row[1],function()
+        local N,M,state=setup(); eq(#H.sent(),8); eq(M.hopAnyState.round.phase,"send")
+        local name,shard=row[2](M); invite(name,shard)
+        eq(state.declines,0); eq(H.accepts(),row[3] or 0)
+        eq(M.hopAnyState.round.phase,"wait","nondeclined invite stops the paced round as before")
+        for _=1,10 do H.advance(1) end
+        eq(#H.sent(),8,"no further whispers after a nondeclined invite"); no(M.error)
+    end)
+end
+test("SameLayer: declined invite keeps round sending",function()
+    local N,M,state=setup(); local p=M.invite.pending
+    eq(#H.sent(),8); invite("Seeker a",false)
+    eq(state.declines,1); eq(H.accepts(),0); eq(M.hopAnyState.round.phase,"send")
+    eq(M.invite.pending,p)
+    for _=1,10 do H.advance(1) end
+    eq(#H.sent(),18,"an actual decline leaves the existing search running"); no(M.error)
+end)
 for _,method in ipairs({"accepted later","manual same"}) do
     test("SameLayer: live trust after "..method.." moved",function()
         local N,M,state=setup()
@@ -164,7 +252,7 @@ end
 test("SameLayer: hidden token change is not a move but transfer is",function()
     local N=H.load(nil,function() GetBuildInfo=function() return "x","71037","d",16001 end end)
     local M=N.Main; H.clock(120); H.wall(1000)
-    C_FriendList.GetFriendInfo=function() return nil end; H.roster({{"Other Pine",true}})
+    friends({}); H.roster({{"Other Pine",true}})
     local state=wireMocks(N)
     yes(N.Trust.adopt(M.store,120,"7000-7",100,"peer","Prior Pine"))
     LayerSwapDB={book={["Host Cedar"]={zone=100,layer="8000-8",host=true,at=1000}}}
@@ -176,6 +264,11 @@ test("SameLayer: hidden token change is not a move but transfer is",function()
     yes(N.Trust.adopt(M.store,120,"8000-8",100,"peer","Host Cedar"))
     M.autoTick(); eq(M.sameLayer.trusted,true,"unequal equality token is not movement evidence")
     H.deliver("SHARD_TRANSFER"); eq(M.sameLayer.trusted,false); no(M.error)
+end)
+test("SameLayer: auto off notice explains clicked hop declines",function()
+    local N,M,state=setup(); M.setAutoHop(false)
+    eq(H.log()[#H.log()],"LayerEnemies: Auto accept and leave is off. Same-layer invites during a hop you clicked may still be declined.")
+    invite("Seeker a",false); eq(state.declines,1); eq(H.accepts(),0); eq(H.leaves(),0); no(M.error)
 end)
 test("SameLayer: auto off manual acceptance after prior decline still loses trust",function()
     local N,M,state=setup(); M.setAutoHop(false)
@@ -211,7 +304,7 @@ end
 for _,mode in ipairs({"false","friend full","friend short","guildmate","missing api","throws","secret info","secret name","guild unreadable"}) do
     test("SameLayer: social adapter "..mode,function()
         local N=H.load(); yes(N.Adapters.socialContact,"social adapter exists")
-        H.roster({{"Other Pine",true}})
+        H.roster({{"Other Pine",true}}); friends({})
         local queries={}
         C_FriendList.GetFriendInfo=function(name)
             queries[#queries+1]=name

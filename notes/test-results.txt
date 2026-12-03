@@ -2381,12 +2381,53 @@ PASS SameLayer: live guard instance
 PASS SameLayer: live guard social unknown
 PASS SameLayer: live guard friend
 PASS SameLayer: live guard guildmate
+PASS SameLayer: social evidence not in roster or friends
+PASS SameLayer: social evidence online guildmate
+PASS SameLayer: social evidence offline guildmate
+PASS SameLayer: social evidence guildmate plus other realm namesake
+PASS SameLayer: social evidence guild namesake only
+PASS SameLayer: social evidence guild own realm form
+PASS SameLayer: social evidence guild online flag nil
+PASS SameLayer: social evidence guild online flag numeric
+PASS SameLayer: social evidence guild online flag secret
+PASS SameLayer: social evidence guild empty roster name
+PASS SameLayer: social evidence guild unreadable roster
+PASS SameLayer: social evidence guild partial roster
+PASS SameLayer: social evidence guild secret roster name
+PASS SameLayer: social evidence guild missing count
+PASS SameLayer: social evidence guild empty roster
+PASS SameLayer: social evidence guild count changed
+PASS SameLayer: social evidence offline friend
+PASS SameLayer: social evidence offline friend namesake
+PASS SameLayer: social evidence friend own realm form
+PASS SameLayer: social evidence friend online flag nil
+PASS SameLayer: social evidence friend empty row name
+PASS SameLayer: social evidence friend missing count
+PASS SameLayer: social evidence friend secret count
+PASS SameLayer: social evidence friend fractional count
+PASS SameLayer: social evidence friend excessive count
+PASS SameLayer: social evidence friend unreadable row
+PASS SameLayer: social evidence friend partial list
+PASS SameLayer: social evidence friend secret row name
+PASS SameLayer: social evidence friend count changed
+PASS SameLayer: social evidence guild match beside unreadable row
+PASS SameLayer: social evidence friend match beside unreadable row
 PASS SameLayer: other or absent shard preserves old accept nil
 PASS SameLayer: other or absent shard preserves old accept secret
 PASS SameLayer: other or absent shard preserves old accept true
+PASS SameLayer: nondeclined invite stops round stranger
+PASS SameLayer: nondeclined invite stops round asked host expired
+PASS SameLayer: nondeclined invite stops round friend
+PASS SameLayer: nondeclined invite stops round unknown social
+PASS SameLayer: nondeclined invite stops round decline cap spent
+PASS SameLayer: nondeclined invite stops round decline call throws
+PASS SameLayer: nondeclined invite stops round other layer
+PASS SameLayer: nondeclined invite stops round absent shard
+PASS SameLayer: declined invite keeps round sending
 PASS SameLayer: live trust after accepted later moved
 PASS SameLayer: live trust after manual same moved
 PASS SameLayer: hidden token change is not a move but transfer is
+PASS SameLayer: auto off notice explains clicked hop declines
 PASS SameLayer: auto off manual acceptance after prior decline still loses trust
 PASS SameLayer: decline throws safely and spends at most five attempts
 PASS SameLayer: popup next frame same
@@ -2942,4 +2983,4 @@ PASS WarBoard track: H cannot revive an expired A confirmation
 PASS WarBoard track: renewal exact forty-five second per target boundary
 PASS WarBoard track: twenty active targets even when corrupted Find holds twenty one
 PASS WarBoard track: handshake before stale give-up cannot bypass the subsequent idle pause
-RESULT: 2856 tests passed, 0 failed, 687572 assertions
+RESULT: 2897 tests passed, 0 failed, 689867 assertions

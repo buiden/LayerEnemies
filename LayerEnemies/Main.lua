@@ -2297,46 +2297,48 @@ function M.setAutoHop(on)
     M.auto.on=on==true; if S.tab(LayerEnemiesDB) then LayerEnemiesDB.autoHop=M.auto.on end
     if not M.auto.on then M.clearAutoGroup() end
     M.say(M.auto.on and "LayerEnemies: Auto accept and leave is on: the invite of the host you asked by Hop is accepted, and that group is left once you moved (or after 30 s without a move)."
-        or "LayerEnemies: Auto accept and leave is off: invites and groups are left to you.")
+        or "LayerEnemies: Auto accept and leave is off. Same-layer invites during a hop you clicked may still be declined.")
     if N.UI then N.UI.refresh() end
+end
+-- Only a successful decline skips the ordinary invite path's fan-out stop.
+local function declineSameLayer(name,shard)
+    local p,time=M.invite.pending,now()
+    if M.auto.group or not S.tab(p) or p.auto~=true or p.accepted or not S.num(p.at)
+        or time<p.at or time-p.at>M.AUTO_WINDOW then return end
+    local inviter,short=I.name(name)
+    if not inviter or not (short==p.short or p.asked and p.asked[short]) then return end
+    if p.any and A.location()~=p.zone then return end
+    p.now=time
+    local grouped=A.grouped() or A.inInstance()~=false
+    local verdict=N.SameLayer.decide(M.sameLayer,p,short,shard,A.socialContact(inviter),grouped)
+    p.sameFrom=p.sameFrom or {}; p.sameFrom[short]=true
+    if verdict=="decline" then
+        -- Reserve before the client call, including a throwing/refused attempt.
+        p.sameDeclines=(p.sameDeclines or 0)+1
+        if N.Wire.decline(time) then
+            M.say("LayerEnemies: "..inviter.." is on your layer; invite declined, waiting for another host.")
+            return true
+        end
+    end
+    if not grouped then
+        M.sameWatch={host=inviter,short=short,pending=p,at=time,from=N.Trust.own(M.store,time),zone=A.location()}
+    end
+    M.say("LayerEnemies: "..inviter.." is on your layer; the invite is left to you.")
 end
 -- PARTY_INVITE_REQUEST: accept only the host our own hop asked (whole name, as Hop.receive; for the guild ask an
 -- online guild member), within 120 s of the ask, while not grouped and not in an instance. Combat is allowed; anything
--- else is left to the player.
+-- else is left to the player. An exactly same-layer invite is declined or left, never auto-accepted.
 function M.partyInvite(name, _, _, _, _, shard)
     N.Wire.inviteEvent(name)
     N.FLHMember.checkGuest()
-    -- Decide before the ordinary invite path stops the paced search or accepts.
-    if not S.secret(shard) and shard==false then
-        local p,time=M.invite.pending,now()
-        if M.auto.group or not S.tab(p) or p.auto~=true or p.accepted or not S.num(p.at)
-            or time<p.at or time-p.at>M.AUTO_WINDOW then return end
-        local inviter,short=I.name(name)
-        if not inviter or not (short==p.short or p.asked and p.asked[short]) then return end
-        if p.any and A.location()~=p.zone then return end
-        p.now=time
-        local grouped=A.grouped() or A.inInstance()~=false
-        local verdict=N.SameLayer.decide(M.sameLayer,p,short,shard,A.socialContact(inviter),grouped)
-        p.sameFrom=p.sameFrom or {}; p.sameFrom[short]=true
-        if verdict=="decline" then
-            -- Reserve before the client call, including a throwing/refused attempt.
-            p.sameDeclines=(p.sameDeclines or 0)+1
-            if N.Wire.decline(time) then
-                M.say("LayerEnemies: "..inviter.." is on your layer; invite declined, waiting for another host.")
-                return
-            end
-        end
-        if not grouped then
-            M.sameWatch={host=inviter,short=short,pending=p,at=time,from=N.Trust.own(M.store,time),zone=A.location()}
-        end
-        M.say("LayerEnemies: "..inviter.." is on your layer; the invite is left to you.")
-        return
-    end
+    local same=not S.secret(shard) and shard==false
+    if same and declineSameLayer(name,shard) then return end
     -- Any readable, not-known-failed inviter ends fan-out; auto-accept below still requires an asked name.
     if M.hopAnyState and M.hopAnyState.round then
         if not M.hopAnySafe() then return end
         if N.HopAny.invite(M.hopAnyState,name,now()) then A.whoEnd("stop") end
     end
+    if same then return end
     if M.auto.group then return end
     local p=M.invite.pending
     local time=now()

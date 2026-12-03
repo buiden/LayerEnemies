@@ -539,28 +539,61 @@ function A.guildMember(name)
     if other then return false end
     return #found==1 and found[1]
 end
--- true: friend or guildmate; false: both readable and absent; nil: unknown.
--- A named lookup returning nil is a readable miss, not an unavailable API.
+-- Decline protection deliberately matches the character part across realm forms.
+-- This is NOT host eligibility or an identity key: any namesake protects an invite.
+local function socialName(name)
+    local _,key=N.Invite.name(name)
+    return key and base(key)
+end
+local function guildContact(want)
+    if S.call(IsInGuild)~=true then return nil end
+    local count=S.num(S.call(GetNumGuildMembers))
+    if not count or count<1 or count>A.ROSTER_MAX or count%1~=0 then return nil end
+    local read=_G.GetGuildRosterInfo
+    if S.secret(read) or type(read)~="function" then return nil end
+    local unknown=false
+    for i=1,count do
+        local ok,entry=pcall(read,i)
+        local key=ok and socialName(entry)
+        if key==want then return true end -- online flags never prove non-membership
+        if not key then unknown=true end
+    end
+    if not unknown and S.num(S.call(GetNumGuildMembers))==count then return false end
+end
+-- true: any friend/guild name match; false: complete readable non-matches; nil: unknown.
+-- Named friend misses alone cannot exclude a realm-qualified or offline list entry.
 function A.socialContact(name)
     local full,_,target=N.Invite.name(name)
     if not full then return nil end
-    local member=A.guildMember(full)
+    local want=socialName(full)
+    local member=guildContact(want)
     if member==true then return true end
-    local guild=S.call(IsInGuild)
-    if guild==false then member=false end
     local ok,friend=pcall(function()
         local api=C_FriendList
-        if not S.tab(api) or S.secret(api.GetFriendInfo) or type(api.GetFriendInfo)~="function" then return nil end
+        if not S.tab(api) then return nil end
         local unknown=false
-        for _,query in ipairs({full,base(target)}) do
-            local read,info=pcall(api.GetFriendInfo,query)
-            if not read or S.secret(info) then unknown=true
-            elseif info~=nil then
-                if not S.tab(info) or not S.str(info.name,100) then unknown=true
-                else return true end
+        if S.secret(api.GetFriendInfo) or type(api.GetFriendInfo)~="function" then unknown=true
+        else
+            for _,query in ipairs({full,base(target)}) do
+                local read,info=pcall(api.GetFriendInfo,query)
+                if not read or S.secret(info) then unknown=true
+                elseif info~=nil then
+                    if S.tab(info) and socialName(info.name)==want then return true end
+                    unknown=true
+                end
             end
         end
-        if not unknown then return false end
+        local count=S.num(S.call(api.GetNumFriends))
+        local read=api.GetFriendInfoByIndex
+        if not count or count<0 or count>1000 or count%1~=0
+            or S.secret(read) or type(read)~="function" then return nil end
+        for i=1,count do
+            local readable,info=pcall(read,i)
+            local key=readable and S.tab(info) and socialName(info.name)
+            if key==want then return true end -- connected is irrelevant to friendship
+            if not key then unknown=true end
+        end
+        if not unknown and S.num(S.call(api.GetNumFriends))==count then return false end
     end)
     if ok and friend==true then return true end
     if ok and friend==false and member==false then return false end

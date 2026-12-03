@@ -23,9 +23,17 @@ frame, with a new-invite generation guard. Unreadable or different popup text
 is left visible. These source facts and mock lifecycle tests do **not** prove
 native event ordering, popup timing, action permission or taint behavior.
 
-`C_FriendList.GetFriendInfo` is queried by full and short name under `pcall`;
-a readable nil result is treated as a miss. A missing/throwing API, secret
-result/name or unreadable guild membership leaves the invite to the player.
+The same pinned mirror's `FriendListDocumentation.lua` declares named
+`C_FriendList.GetFriendInfo`, indexed `GetFriendInfoByIndex` (both may return
+nothing), and numeric `GetNumFriends`; its `RequiresFriendList` precondition
+returns nothing on failure. The decline-only check reads full and short names,
+then all indexed character friends, under `pcall` and secret checks. Named nil
+misses alone do not prove absence. Any matching character name protects the
+invite, regardless of online flags or realm suffix, in either the friend list
+or guild roster. The separate guild scan does not change `guildMember`'s online,
+unambiguous host-eligibility contract. Invalid/missing rows or counts, changing
+counts, unavailable APIs and a missing guild roster yield unknown, never absence.
+A bounded, complete readable non-match from both lists is required to decline.
 Real friend-list readiness and the donors' sixth-argument interpretation
 remain unverified. **Not tested in game** (alpha, owner's decision).
 
