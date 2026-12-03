@@ -3,6 +3,7 @@
     "rule": "rules-rejected",
     "caught": true,
     "assertions": [
+      "FAIL Parity guild: empty host list searches WHO without chat hidden=false: test/harness.lua:7: not equal: expected true, got false",
       "FAIL Parity parser: rules after want 7088-2: test/harness.lua:7: rules-tag request accepted: expected true, got false",
       "FAIL Parity parser: rules after want 7088-2 48.2,42.5: test/harness.lua:7: rules-tag request accepted: expected true, got false",
       "FAIL Parity parser: rules after not 7088-2: test/harness.lua:7: rules-tag request accepted: expected true, got false",
@@ -21,13 +22,19 @@
     "rule": "unknown-rules-rejected",
     "caught": true,
     "assertions": [
+      "FAIL Parity guild: empty host list searches WHO without chat hidden=false: test/harness.lua:7: not equal: expected true, got false",
       "FAIL Parity parser: rules after want 7088-2: test/harness.lua:7: rules-tag request accepted: expected true, got false",
       "FAIL Parity parser: rules after want 7088-2 48.2,42.5: test/harness.lua:7: rules-tag request accepted: expected true, got false",
       "FAIL Parity parser: rules after not 7088-2: test/harness.lua:7: rules-tag request accepted: expected true, got false",
       "FAIL Parity parser: rules after not 7088-2 48.2,42.5: test/harness.lua:7: rules-tag request accepted: expected true, got false",
       "FAIL Parity parser: rules after not 7088-2 not 9000-3: test/harness.lua:7: rules-tag request accepted: expected true, got false",
       "FAIL Parity parser: rules after not 7088-2 not 9000-3 48.2,42.5: test/harness.lua:7: rules-tag request accepted: expected true, got false",
-      "FAIL Parity host: token answers full id, not token/alias same, no-tag invited: test/harness.lua:7: not equal: expected true, got false"
+      "FAIL Parity equality: exact equal host excluded, unequal token not proof; request leaves full token: test/harness.lua:7: not equal: expected true, got false",
+      "FAIL Parity host: token answers full id, not token/alias same, no-tag invited: test/harness.lua:7: not equal: expected true, got false",
+      "FAIL Parity review logout: unresolved host group cannot save a token: test/harness.lua:7: not equal: expected true, got false",
+      "FAIL Parity review peer: only post-join reply may replace own token before: test/harness.lua:7: not equal: expected true, got false",
+      "FAIL Parity review peer: only post-join reply may replace own token equal: test/harness.lua:7: not equal: expected true, got false",
+      "FAIL Parity review peer: only post-join reply may replace own token after: test/harness.lua:7: not equal: expected true, got false"
     ]
   },
   {
@@ -396,7 +403,7 @@
     "rule": "r2-without-token-exclusion",
     "caught": true,
     "assertions": [
-      "FAIL Parity equality: exact equal host excluded, unequal token not proof; request leaves full token: test/src_token_equality.lua:43: not equal: expected inv layer <LS 100 not 987654-876543 r2 25.0,75.0>, got inv layer <LS 100 r2 25.0,75.0>"
+      "FAIL Parity equality: exact equal host excluded, unequal token not proof; request leaves full token: test/src_token_equality.lua:43: not equal: expected inv layer <LS 100 not 987654-876543 r3 25.0,75.0>, got inv layer <LS 100 r3 25.0,75.0>"
     ]
   },
   {

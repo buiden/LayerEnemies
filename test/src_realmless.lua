@@ -30,7 +30,7 @@ for _,mode in ipairs({"empty","nil","secret","throw"}) do
             H.clickWith(function() f.scripts.OnMouseDown(f,"LeftButton"); f.scripts.OnClick(f,"LeftButton") end)
             local asks=0
             for _,s in ipairs(H.sent()) do if s.prefix=="LayerSwap" then
-                asks=asks+1; eq(s.target,"Host Cedar"); eq(s.text,"inv layer <LS 100 25.0,75.0>")
+                asks=asks+1; eq(s.target,"Host Cedar"); eq(s.text,"inv layer <LS 100 r3 25.0,75.0>")
             end end
             eq(asks,1); eq(#H.whoCalls(),0); no(M.error)
         end)

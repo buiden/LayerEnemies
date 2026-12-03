@@ -4,6 +4,7 @@ local _, N = ...
 local S = N.Safe
 local Hp = {}
 N.Hop = Hp
+Hp.RULES = 3
 Hp.REPLY = 120                                                 -- seconds a reply from the asked player is read
 Hp.NO_ONE = "no one known on that layer to ask."
 
@@ -16,7 +17,8 @@ function Hp.line(zone, server, uid, x, y)
     if not zone or zone < 1 or zone % 1 ~= 0 or not server or uid < 0 or uid % 1 ~= 0 then return nil end
     local pos = ""
     if x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then pos = string.format(" %.1f,%.1f", x * 100, y * 100) end
-    return string.format("inv layer <LS %d want %s-%d%s>", zone, server, uid, pos)
+    local line = string.format("inv layer <LS %d want %s-%d r%d%s>", zone, server, uid, Hp.RULES, pos)
+    return #line < 255 and line or nil
 end
 
 -- Any other server key, uid 0: requires a readable position; never guess coordinates.
@@ -32,19 +34,19 @@ function Hp.lineBlind(zone,x,y)
     zone,x,y=S.num(zone),S.num(x),S.num(y)
     if not zone or zone<1 or zone>=1000000000 or zone%1~=0 or not x or not y
         or x<0 or x>1 or y<0 or y>1 then return nil end
-    return string.format("inv layer <LS %d %.1f,%.1f>",zone,x*100,y*100)
+    return string.format("inv layer <LS %d r%d %.1f,%.1f>",zone,Hp.RULES,x*100,y*100)
 end
--- Hidden-build request; only Main's paced, out-of-combat click may emit r2.
+-- Hidden-build request; only Main's paced, out-of-combat click may emit it.
 function Hp.lineToken(zone,id,x,y)
     local line=Hp.lineBlind(zone,x,y)
     if not line then return nil end
-    local clause="r2"
+    local clause=""
     if id~=nil then
         id=S.str(id,32)
         if not id or not id:match("^%d+%-%d+$") or not N.Layer.key(id) then return nil end
-        clause="not "..id.." r2"
+        clause="not "..id.." "
     end
-    return (line:gsub("^(inv layer <LS %d+) ","%1 "..clause.." "))
+    return (line:gsub("^(inv layer <LS %d+) ","%1 "..clause))
 end
 -- reply(text, sender, me) -> {kind="heard", layer?, zone?, hosting} | {kind="same"} | nil
 -- heard is used only when its first field is our own full name.
@@ -54,8 +56,8 @@ function Hp.reply(text, sender, me)
     local who, layer, zone, host = text:match("^heard (.-)|([^|]*)|([^|]*)|([^|]*)$")
     if not who or not me or who ~= me then return nil end
     -- malformed fields make the reply unreadable, not "unknown"
-    if not (layer == "-" or layer:match("^%d+%-%d+$")) or not (zone == "-" or zone:match("^%d+$")) or (host ~= "h" and host ~= "-") then return nil end
-    return { kind = "heard", layer = layer ~= "-" and layer or nil, zone = zone ~= "-" and tonumber(zone) or nil, hosting = host == "h" }
+    if not (layer == "-" or layer:match("^%d+%-%d+$")) or not (zone == "-" or zone:match("^%d+$")) or (host ~= "h" and host ~= "s" and host ~= "p" and host ~= "o" and host ~= "-") then return nil end
+    return { kind = "heard", layer = layer ~= "-" and layer or nil, zone = zone ~= "-" and tonumber(zone) or nil, status = host, hosting = host == "h" }
 end
 
 function Hp.new() return { pending = nil } end
@@ -175,5 +177,7 @@ function Hp.receive(st, text, sender, me, now, ambiguous)
     if not r then return nil end
     if r.kind=="heard" then p.reply={layer=r.layer,zone=r.zone,at=now} end
     if r.kind == "same" then return p.name .. " says you're on their layer" .. (ambiguous and " (probably: your key is ambiguous)." or "."), r end
+    local status = { s = "has hosting on but skipped this ask", p = "is paused", o = "has hosting off" }
+    if status[r.status] then return p.name .. " " .. status[r.status] .. ".", r end
     return p.name .. " heard you (layer " .. (r.layer or "unknown") .. ", hosting: " .. (r.hosting and "yes" or "no") .. ").", r
 end

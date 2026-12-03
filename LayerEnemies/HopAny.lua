@@ -239,7 +239,8 @@ function H.receive(st,text,name,me,time)
     local host=reply.kind=="heard" and reply.hosting and reply.zone==r.zone
         and L.key(reply.layer) and not L.same(reply.layer,r.from)
     -- Same-layer / not-hosting replies are summarized once per name, never one chat line per answer.
-    if not r.negatives[key] and (reply.kind=="same" or not reply.hosting) then
+    if not r.negatives[key] and (reply.kind=="same" or reply.status=="s" or reply.status=="p"
+        or reply.status=="o" or reply.status=="-") then
         r.negatives[key]=true; r.negative=r.negative+1
     end
     reply.at=time

@@ -40,6 +40,6 @@ H.test("Parity equality: exact equal host excluded, unequal token not proof; req
         ["Host Elm"]={layer="987654-123",zone=100,at=1000,host=true}}}
     local p=M.hopAnyPreview(); eq(p.label,"Hop (shared)"); eq(p.candidate.name,"Host Elm")
     yes(M.hopAny(p)); local found=false
-    for _,s in ipairs(H.sent()) do if s.prefix=="LayerSwap" then found=true; eq(s.text,"inv layer <LS 100 not 987654-876543 r2 25.0,75.0>") end end
+    for _,s in ipairs(H.sent()) do if s.prefix=="LayerSwap" then found=true; eq(s.text,"inv layer <LS 100 not 987654-876543 r3 25.0,75.0>") end end
     yes(found); eq(#H.whoCalls(),0); no(M.error)
 end)

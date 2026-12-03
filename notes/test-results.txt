@@ -2321,6 +2321,127 @@ PASS Reported names: names stay in memory; nothing new is saved and nothing is s
 PASS Reported names: one namedRows call per window render
 PASS Reported names: name hashes are cached across renders with unchanged data
 PASS Reported names: a long reported name is clamped for display only
+PASS Rules3: want current LayerSwap tag and fields
+PASS Rules3: want older LayerSwap keeps fields
+PASS Rules3: want current Bulo tag and fields
+PASS Rules3: want older Bulo keeps fields
+PASS Rules3: not current LayerSwap tag and fields
+PASS Rules3: not older LayerSwap keeps fields
+PASS Rules3: not current Bulo tag and fields
+PASS Rules3: not older Bulo keeps fields
+PASS Rules3: blind current LayerSwap tag and fields
+PASS Rules3: blind older LayerSwap keeps fields
+PASS Rules3: blind current Bulo tag and fields
+PASS Rules3: blind older Bulo keeps fields
+PASS Rules3: token current LayerSwap tag and fields
+PASS Rules3: token older LayerSwap keeps fields
+PASS Rules3: token current Bulo tag and fields
+PASS Rules3: token older Bulo keeps fields
+PASS Rules3: LE host keeps any mark and h dash replies
+PASS Rules3: wire byte bound and optional position
+PASS Rules3: reply h status and hosting
+PASS Rules3: reply s status and hosting
+PASS Rules3: reply p status and hosting
+PASS Rules3: reply o status and hosting
+PASS Rules3: reply - status and hosting
+PASS Rules3: donor reply vectors and unknown status
+PASS Rules3: HopAny s negative never hosting
+PASS Rules3: HopAny p negative never hosting
+PASS Rules3: HopAny o negative never hosting
+PASS Rules3: HopAny - negative never hosting
+PASS SameLayer: condition shard true
+PASS SameLayer: condition shard absent
+PASS SameLayer: condition shard secret
+PASS SameLayer: condition no ask
+PASS SameLayer: condition not click armed
+PASS SameLayer: condition older than 120
+PASS SameLayer: condition clock rollback
+PASS SameLayer: condition already accepted
+PASS SameLayer: condition unasked inviter
+PASS SameLayer: condition foreign namesake
+PASS SameLayer: condition friend
+PASS SameLayer: condition guildmate
+PASS SameLayer: condition social unreadable
+PASS SameLayer: condition social secret
+PASS SameLayer: condition sixth decline
+PASS SameLayer: condition untrusted
+PASS SameLayer: condition grouped
+PASS SameLayer: condition group unreadable
+PASS SameLayer: condition instance
+PASS SameLayer: exact deadline and asked map
+PASS SameLayer: moved trust is session sticky and host scoped
+PASS SameLayer: five declines sixth left other layer still accepted
+PASS SameLayer: later paced send keeps count and reached hosts
+PASS SameLayer: live guard no ask
+PASS SameLayer: live guard unasked
+PASS SameLayer: live guard expired
+PASS SameLayer: live guard accepted
+PASS SameLayer: live guard grouped
+PASS SameLayer: live guard instance
+PASS SameLayer: live guard social unknown
+PASS SameLayer: live guard friend
+PASS SameLayer: live guard guildmate
+PASS SameLayer: social evidence not in roster or friends
+PASS SameLayer: social evidence online guildmate
+PASS SameLayer: social evidence offline guildmate
+PASS SameLayer: social evidence guildmate plus other realm namesake
+PASS SameLayer: social evidence guild namesake only
+PASS SameLayer: social evidence guild own realm form
+PASS SameLayer: social evidence guild online flag nil
+PASS SameLayer: social evidence guild online flag numeric
+PASS SameLayer: social evidence guild online flag secret
+PASS SameLayer: social evidence guild empty roster name
+PASS SameLayer: social evidence guild unreadable roster
+PASS SameLayer: social evidence guild partial roster
+PASS SameLayer: social evidence guild secret roster name
+PASS SameLayer: social evidence guild missing count
+PASS SameLayer: social evidence guild empty roster
+PASS SameLayer: social evidence guild count changed
+PASS SameLayer: social evidence offline friend
+PASS SameLayer: social evidence offline friend namesake
+PASS SameLayer: social evidence friend own realm form
+PASS SameLayer: social evidence friend online flag nil
+PASS SameLayer: social evidence friend empty row name
+PASS SameLayer: social evidence friend missing count
+PASS SameLayer: social evidence friend secret count
+PASS SameLayer: social evidence friend fractional count
+PASS SameLayer: social evidence friend excessive count
+PASS SameLayer: social evidence friend unreadable row
+PASS SameLayer: social evidence friend partial list
+PASS SameLayer: social evidence friend secret row name
+PASS SameLayer: social evidence friend count changed
+PASS SameLayer: social evidence guild match beside unreadable row
+PASS SameLayer: social evidence friend match beside unreadable row
+PASS SameLayer: other or absent shard preserves old accept nil
+PASS SameLayer: other or absent shard preserves old accept secret
+PASS SameLayer: other or absent shard preserves old accept true
+PASS SameLayer: nondeclined invite stops round stranger
+PASS SameLayer: nondeclined invite stops round asked host expired
+PASS SameLayer: nondeclined invite stops round friend
+PASS SameLayer: nondeclined invite stops round unknown social
+PASS SameLayer: nondeclined invite stops round decline cap spent
+PASS SameLayer: nondeclined invite stops round decline call throws
+PASS SameLayer: nondeclined invite stops round other layer
+PASS SameLayer: nondeclined invite stops round absent shard
+PASS SameLayer: declined invite keeps round sending
+PASS SameLayer: live trust after accepted later moved
+PASS SameLayer: live trust after manual same moved
+PASS SameLayer: hidden token change is not a move but transfer is
+PASS SameLayer: auto off notice explains clicked hop declines
+PASS SameLayer: auto off manual acceptance after prior decline still loses trust
+PASS SameLayer: decline throws safely and spends at most five attempts
+PASS SameLayer: popup next frame same
+PASS SameLayer: popup next frame different
+PASS SameLayer: popup next frame unreadable
+PASS SameLayer: social adapter false
+PASS SameLayer: social adapter friend full
+PASS SameLayer: social adapter friend short
+PASS SameLayer: social adapter guildmate
+PASS SameLayer: social adapter missing api
+PASS SameLayer: social adapter throws
+PASS SameLayer: social adapter secret info
+PASS SameLayer: social adapter secret name
+PASS SameLayer: social adapter guild unreadable
 PASS Parity token adopt: hidden only, live zone, full id, source and alias
 PASS Parity equality: numeric consumers and outgoing fields stay masked with token
 PASS Parity equality: UI and slash show shared host, never numbers or other-layer claims
@@ -2862,4 +2983,4 @@ PASS WarBoard track: H cannot revive an expired A confirmation
 PASS WarBoard track: renewal exact forty-five second per target boundary
 PASS WarBoard track: twenty active targets even when corrupted Find holds twenty one
 PASS WarBoard track: handshake before stale give-up cannot bypass the subsequent idle pause
-RESULT: 2776 tests passed, 0 failed, 683405 assertions
+RESULT: 2897 tests passed, 0 failed, 689867 assertions

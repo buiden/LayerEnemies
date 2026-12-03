@@ -108,7 +108,7 @@ def lua_references(tokens):
 # and escaping _G are refused rather than guessed. No addon code is executed.
 LUA_TOKENS = re.compile(r'''(?P<space>\s+)|(?P<comment>--(?:\[(?P<ceq>=*)\[.*?\](?P=ceq)\]|[^\n]*))|(?P<long>\[(?P<eq>=*)\[.*?\](?P=eq)\])|(?P<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<name>[A-Za-z_][A-Za-z_0-9]*)|(?P<concat>\.\.)|(?P<symbol>.)''', re.S)
 API_OWNERS = {word: 'Adapters.lua' for word in ('C_FriendList', 'SendWho', 'GetNumWhoResults', 'GetWhoInfo', 'SetWhoToUi', 'FriendsFrame', 'LFGWhoListFrame', 'WhoFrame')}
-API_OWNERS.update({word: 'Wire.lua' for word in ('C_PartyInfo', 'InviteUnit', 'AcceptGroup', 'LeaveParty')})
+API_OWNERS.update({word: 'Wire.lua' for word in ('C_PartyInfo', 'InviteUnit', 'AcceptGroup', 'DeclineGroup', 'LeaveParty')})
 API_OWNERS['ChatFrame_AddMessageEventFilter'] = 'Wire.lua'
 API_OWNERS['UnitPhaseReason'] = 'Adapters.lua'
 
@@ -516,7 +516,8 @@ def check_global_writes(path):
 # output is rebuilt in serial test order and must cover the full --list exactly once.
 RESULT_RE = re.compile(r'RESULT: (\d+) tests passed, (\d+) failed, (\d+) assertions')
 PY_SUITES = [['-I', '-B', 'test/test_verify.py'], ['-I', 'test/api_policy_test.py'], ['-I', 'test/flh_mutants_test.py'],
-             ['-I', 'test/harness_sources_test.py'], ['-I', '-B', 'test/call_assets_test.py']]
+             ['-I', 'test/harness_sources_test.py'], ['-I', '-B', 'test/call_assets_test.py'], ['-I', 'test/rules3_mutants.py']]
+RULES3_SUITES = {'test/src_rules3.lua': 'Rules3:', 'test/src_same_layer.lua': 'SameLayer:'}
 
 
 def default_jobs():
@@ -633,7 +634,7 @@ def main(argv=()):
         check_global_writes(file)
     for forbidden in ('COMBAT_LOG_EVENT_UNFILTERED', 'JoinTemporaryChannel', 'JoinPermanentChannel',
                       'RunMacroText', 'UninviteUnit', 'ConfirmInviteUnit', 'ConfirmLeaveParty',
-                      'ConvertToRaid', 'DeclineGroup', 'RequestInviteFromUnit'):
+                      'ConvertToRaid', 'RequestInviteFromUnit'):
         assert forbidden not in addon_text, 'Unexpected outgoing/forbidden API: ' + forbidden
     # Inspect even dormant code: only Wire's one addon-send access is permitted.
     for file in (ROOT / 'LayerEnemies').glob('*.lua'):
@@ -642,11 +643,11 @@ def main(argv=()):
     # once each and C_PartyInfo only in Wire.lua
     wire = (ROOT / 'LayerEnemies/Wire.lua').read_text()
     check_route_policy(wire)
-    for word in ('InviteUnit', 'AcceptGroup', 'LeaveParty', 'C_PartyInfo'):
+    for word in ('InviteUnit', 'AcceptGroup', 'DeclineGroup', 'LeaveParty', 'C_PartyInfo'):
         users = sorted(p.name for p in (ROOT / 'LayerEnemies').glob('*.lua')
                        if re.search(r'\b' + word + r'\b', p.read_text()))
         assert users in ([], ['Wire.lua']), word + ' outside Wire.lua: ' + ', '.join(users)
-    for word in ('InviteUnit', 'AcceptGroup', 'LeaveParty'):
+    for word in ('InviteUnit', 'AcceptGroup', 'DeclineGroup', 'LeaveParty'):
         calls = len(re.findall(r'\b' + word + r'\b', wire))
         assert calls == 1, word + ' must appear exactly once in Wire.lua, found %d' % calls
     # 1.0 directory channels: join, leave and roster selection exactly once each, in Directory.lua only
@@ -693,13 +694,14 @@ def main(argv=()):
         check_trust_reader(file.name, file.read_text())
         if file.name not in ('UI.lua', 'CallUI.lua'):
             assert 'SetText' not in file.read_text(), 'Only the UI may set text directly'
-    assert '## Version: 1.3.2' in toc
+    assert '## Version: 1.3.3' in toc
     assert 'OnUpdate' not in addon_text, 'Unexpected OnUpdate script'
     if jobs == 1:
         subprocess.run([sys.executable, '-I', '-B', 'test/test_verify.py'], cwd=ROOT, check=True)
         subprocess.run([sys.executable, '-I', 'test/api_policy_test.py'], cwd=ROOT, check=True)
         subprocess.run([sys.executable, '-I', 'test/flh_mutants_test.py'], cwd=ROOT, check=True)
         subprocess.run([sys.executable, '-I', 'test/harness_sources_test.py'], cwd=ROOT, check=True)
+        subprocess.run([sys.executable, '-I', 'test/rules3_mutants.py'], cwd=ROOT, check=True)
     shipped = payload_files(listed)
     check_media()
     check_call_text()
@@ -714,10 +716,12 @@ def main(argv=()):
     counts = re.search(r'RESULT: (\d+) tests passed, (\d+) failed, (\d+) assertions', tests.stdout)
     assert counts and int(counts[2]) == 0
     assert int(counts[1]) > 0, 'the harness ran no tests'
+    for file, prefix in RULES3_SUITES.items():
+        assert (ROOT / file).is_file() and ('PASS ' + prefix) in tests.stdout, file + ' not run'
     subprocess.run(['git', 'diff', '--check'], cwd=ROOT, check=True)
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=True)
-    archive = dist / 'LayerEnemies-1.3.2.zip'
+    archive = dist / 'LayerEnemies-1.3.3.zip'
     # the archive is the TOC's files plus the exact MEDIA set and README; anything else
     # in the addon folder (a stray file, a test folder) fails here instead of shipping
     shipped = payload_files(listed)
@@ -760,8 +764,9 @@ def main(argv=()):
         'live_remote_reports': 'War Effort 1.6.x and HeadHunter as a member, the Spy family and three guild '
                                'incident addons read-only, LEGW1 own sightings and relays; shown as reported, '
                                'not confirmed',
-        'ask_for_invite': 'Single-host hops remain one request; hop-any clicks query WHO once with UI suppressed, consider 49 rows, use at most 8 attempts/round at 1 s for 45 rounds, 10 s between clicks; retry throttled heads and re-ask unknown same-zone hosts once at +3/+10 s; guild chat is never sent or drafted; no-host clicks use WHO; hidden-build r2 requests have estimated 10/hour and combat guards',
+        'ask_for_invite': 'Single-host hops remain one request; hop-any clicks query WHO once with UI suppressed, consider 49 rows, use at most 8 attempts/round at 1 s for 45 rounds, 10 s between clicks; retry throttled heads and re-ask unknown same-zone hosts once at +3/+10 s; guild chat is never sent or drafted; no-host clicks use WHO; all four host requests carry r3; hidden-build requests retain estimated 10/hour and combat guards',
         'auto_accept_leave': 'On by default, saved: only the asked inviter (120 s, not grouped/instance); hidden-build host transfer plus fresh same-zone reply adopts equality evidence, phase same/refused at 3 s or proxy fallback; hidden/blind leave waits for readable combat end; numeric-build behavior unchanged',
+        'same_layer_decline': 'Click-started unaccepted ask <=120s, asked name, exact sixth=false, readable nonfriend/nonguild, ungrouped outside instances; at most five attempts per ask; distrust after a same-marked host moves us lasts until reload; no saved state or new send route',
         'guild_host': 'Off until turned on, then saved (guildHost boolean, ON line at login); guild members only, guild name readable and unchanged; at most one InviteUnit per request, 10 s apart, 6 per 600 s; never in combat; refused beside LayerSwap or Bulo',
         'networks': 'Public by default (first-login line once); /le net guild|public, per-network switches, /le share on|off, window switches',
         'sends': 'LayerSwap/WHISPER, LEGW1/GUILD (including K1 own-death, share switch, 1/120s and 5/30min; 1.2.1 G on-my-way from the Call help click, 1/10s and 6/600s), LFSw/GUILD Q, WEFF1 (GUILD, PARTY, RAID, WHISPER) and '

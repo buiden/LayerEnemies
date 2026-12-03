@@ -59,7 +59,7 @@ MUTANTS = [
     ('pace-identity', 'Trust.lua', 'if S.str(saved.who,100)~=p.who then return true end', 'if false then return true end'),
     ('r2-without-limit', 'Main.lua', 'local wait=N.Trust.paceWait(LayerEnemiesDB.hopLimit,A.wall())', 'local wait=0'),
     ('r2-in-combat', 'Main.lua', 'if A.inCombat() then return "no hop requests in combat." end', 'if false then return "no hop requests in combat." end'),
-    ('r2-without-token-exclusion', 'Hop.lua', 'clause="not "..id.." r2"', 'clause="r2"'),
+    ('r2-without-token-exclusion', 'Hop.lua', 'clause="not "..id.." "', 'clause=""'),
     ('hidden-round-stop', 'Main.lua', 'function M.hopAnyPreview()\n    if M.hopAnyState and M.hopAnyState.round then', 'function M.hopAnyPreview()\n    if not N.Trust.hidden(M.store) and M.hopAnyState and M.hopAnyState.round then'),
     ('hidden-round-status', 'UI.lua', 'local r=st and st.round', 'local r=not N.Trust.hidden(M.store) and st and st.round'),
     ('round-status-behind-hold', 'UI.lua', 'local st=M.hopAnyState\n        local r=st and st.round', 'if M.hopHold() then return M.hopHold() end\n        local st=M.hopAnyState\n        local r=st and st.round'),

@@ -30,7 +30,7 @@ for _,mode in ipairs({"unknown","blind"}) do
         eq(M.hopAnyPreview().detail,"Layer IDs are unreadable. This asks a host for an invite; the addon cannot say which layer you land on.")
         eq(N.HopBar.layerText(),mode=="blind" and "layer hidden" or "Detecting...")
         barClick(N); eq(#sent(),1); eq(#H.whoCalls(),0)
-        eq(sent()[1].text,"inv layer <LS 100 25.0,75.0>"); eq(sent()[1].kind,"WHISPER"); eq(sent()[1].target,"Host Cedar")
+        eq(sent()[1].text,"inv layer <LS 100 r3 25.0,75.0>"); eq(sent()[1].kind,"WHISPER"); eq(sent()[1].target,"Host Cedar")
         barClick(N); H.advance(11); eq(#sent(),1,"no repeat or deferred fallback")
         H.deliver("PARTY_INVITE_REQUEST","Host Cedar-OtherRealm"); eq(H.accepts(),0)
         H.deliver("PARTY_INVITE_REQUEST","Host Birch"); eq(H.accepts(),0)
