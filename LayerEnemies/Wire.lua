@@ -766,6 +766,44 @@ function Wr.hideInvite()
     if not pcall(function() dialog.inviteAccepted = 1 end) then return false end
     return pcall(hide, "PARTY_INVITE") == true
 end
+-- Every invite event invalidates a deferred close, including an unreadable name.
+local inviteEvent
+function Wr.inviteEvent(name)
+    inviteEvent={name=S.str(name,100)}
+end
+-- Only close a popup whose complete localized invitation names this inviter.
+-- Unknown popup text is left alone; event order alone is not identity evidence.
+local function closeDeclined(event)
+    if inviteEvent~=event or not event.name then return false end
+    local dialog=S.call(_G.StaticPopup_FindVisible,"PARTY_INVITE")
+    if not S.tab(dialog) then return false end
+    local readable,matched=pcall(function()
+        local text=type(dialog.GetTextFontString)=="function" and dialog:GetTextFontString() or nil
+        local shown=text and S.str(S.call(text.GetText,text),1024)
+        if not shown then return false end
+        for _,format in pairs({_G.INVITATION,_G.INVITATION_XREALM}) do
+            format=S.str(format,512)
+            if format then
+                local ok,line=pcall(string.format,format,event.name)
+                if ok and (shown==line or S.str(_G.ACCEPTING_INVITE_WILL_REMOVE_QUEUE,512)
+                    and shown==line.."\n\n".._G.ACCEPTING_INVITE_WILL_REMOVE_QUEUE) then return true end
+            end
+        end
+        return false
+    end)
+    if not readable or not matched or inviteEvent~=event then return false end
+    return Wr.hideInvite()
+end
+-- No ten-second spacing: Main's same-click count bounds this path to five.
+function Wr.decline(now)
+    local event=inviteEvent
+    if not S.num(now) or not event or not event.name then return false,"unreadable" end
+    local fn=_G.DeclineGroup
+    if S.secret(fn) or type(fn)~="function" or not pcall(fn) then return false,"error" end
+    closeDeclined(event)
+    if S.tab(C_Timer) then S.call(C_Timer.After,0,function() closeDeclined(event) end) end
+    return true,"declined"
+end
 -- leave(now) -> ok, why
 function Wr.leave(now)
     now = S.num(now)

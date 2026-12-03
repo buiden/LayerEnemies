@@ -2,6 +2,7 @@ local _, N = ...
 local S,A,T,L,I=N.Safe,N.Adapters,N.Store,N.Layer,N.Invite
 local M={statusBulo="not installed",statusWE="not installed",pendingUnits={},staleGUIDs={},staleUnits={}}
 N.Main=M
+M.sameLayer=N.SameLayer.new()
 M.GROUP_CHANGE_WINDOW,M.CHURN_WINDOW,M.CHURN_CAP=10,600,3
 -- Bounded session-only evidence; PR 2 consumes it, no blind behavior here.
 M.keyChanges={}
@@ -2091,7 +2092,8 @@ function M.hopAnyPump()
         if st.round~=r then return end
         local message=N.HopAny.sent(st,c,now(),ok,why)
         if ok and not c.fallback then
-            M.invite.pending={any=true,auto=true,at=r.firstSend,from=r.from,zone=r.zone,asked=r.asked,blind=r.blind,before=r.before,replies=r.replies}
+            r.pending=r.pending or {any=true,auto=true,at=r.firstSend,from=r.from,zone=r.zone,asked=r.asked,blind=r.blind,before=r.before,replies=r.replies}
+            M.invite.pending=r.pending
             if r.blind then M.blindPending=M.invite.pending end
         end
         if message then
@@ -2301,8 +2303,35 @@ end
 -- PARTY_INVITE_REQUEST: accept only the host our own hop asked (whole name, as Hop.receive; for the guild ask an
 -- online guild member), within 120 s of the ask, while not grouped and not in an instance. Combat is allowed; anything
 -- else is left to the player.
-function M.partyInvite(name)
+function M.partyInvite(name, _, _, _, _, shard)
+    N.Wire.inviteEvent(name)
     N.FLHMember.checkGuest()
+    -- Decide before the ordinary invite path stops the paced search or accepts.
+    if not S.secret(shard) and shard==false then
+        local p,time=M.invite.pending,now()
+        if M.auto.group or not S.tab(p) or p.auto~=true or p.accepted or not S.num(p.at)
+            or time<p.at or time-p.at>M.AUTO_WINDOW then return end
+        local inviter,short=I.name(name)
+        if not inviter or not (short==p.short or p.asked and p.asked[short]) then return end
+        if p.any and A.location()~=p.zone then return end
+        p.now=time
+        local grouped=A.grouped() or A.inInstance()~=false
+        local verdict=N.SameLayer.decide(M.sameLayer,p,short,shard,A.socialContact(inviter),grouped)
+        p.sameFrom=p.sameFrom or {}; p.sameFrom[short]=true
+        if verdict=="decline" then
+            -- Reserve before the client call, including a throwing/refused attempt.
+            p.sameDeclines=(p.sameDeclines or 0)+1
+            if N.Wire.decline(time) then
+                M.say("LayerEnemies: "..inviter.." is on your layer; invite declined, waiting for another host.")
+                return
+            end
+        end
+        if not grouped then
+            M.sameWatch={host=inviter,short=short,pending=p,at=time,from=N.Trust.own(M.store,time),zone=A.location()}
+        end
+        M.say("LayerEnemies: "..inviter.." is on your layer; the invite is left to you.")
+        return
+    end
     -- Any readable, not-known-failed inviter ends fan-out; auto-accept below still requires an asked name.
     if M.hopAnyState and M.hopAnyState.round then
         if not M.hopAnySafe() then return end
@@ -2327,6 +2356,9 @@ function M.partyInvite(name)
     end
     if A.grouped() or A.inInstance()~=false then return end
     if not M.autoHop() then
+        if p.sameFrom and p.sameFrom[short] then
+            M.sameWatch={host=inviter,short=short,pending=p,at=time,from=N.Trust.own(M.store,time),zone=A.location()}
+        else M.sameWatch=nil end
         if p.blind then
             M.auto.group={host=inviter,short=short,at=time,blind=p,manual=true,zone=p.zone}
         end
@@ -2337,6 +2369,9 @@ function M.partyInvite(name)
     if not ok then if p.any or why=="error" then M.invite.pending=nil end; return end
     if p.flh then N.FLHMember.stop() end
     if p.blind then p.accepted=true end
+    if p.sameFrom and p.sameFrom[short] then
+        M.sameWatch={host=inviter,short=short,pending=p,at=time,from=N.Trust.own(M.store,time),zone=A.location()}
+    else M.sameWatch=nil end
     M.invite.pending=nil   -- one accept per ask: a later invite from the same host is left to the player
     N.Wire.hideInvite()
     after(0,function() N.Wire.hideInvite() end)
@@ -2373,7 +2408,29 @@ function M.blindLeave(g,time)
     if M.autoHop() and not g.manual then N.Wire.leave(time) end
     M.clearAutoGroup(); M.hopDone()
 end
+-- Observe manual acceptance too, without taking ownership of that group.
+function M.sameLayerTick(transfer)
+    local w=M.sameWatch
+    if not w then return end
+    local time=now()
+    if time<w.at or not w.joined and time-w.at>M.AUTO_WINDOW then M.sameWatch=nil; return end
+    if S.call(IsInGroup)~=true then
+        if w.joined then M.sameWatch=nil end
+        return
+    end
+    local party=A.party()
+    if not party or party.raid~=false or party.leader or not hostLeads(w)
+        or A.inInstance()~=false or A.location()~=w.zone then M.sameWatch=nil; return end
+    w.joined=true; w.pending.accepted=true
+    if M.invite.pending==w.pending then M.invite.pending=nil end
+    local key=N.Trust.numeric(M.store,time)
+    if transfer or key and w.from and key~=w.from then
+        N.SameLayer.moved(M.sameLayer,w.pending,w.short)
+        M.sameWatch=nil
+    end
+end
 function M.autoTick()
+    M.sameLayerTick()
     local g=M.auto and M.auto.group
     local pending=M.blindPending
     if not g then
@@ -2955,6 +3012,7 @@ end
 -- The hop is over (moved and left, failed, or 120 s without an invite): no ask is pending any more.
 function M.hopDone()
     M.blindPending=nil
+    M.sameWatch=nil
     N.Hop.clear(M.hop); M.invite.pending=nil
     if M.hopAnyState and M.hopAnyState.round then
         N.HopAny.close(M.hopAnyState,now())
@@ -3346,6 +3404,7 @@ local function dispatch(_,event,...)
     elseif event=="CHAT_MSG_SYSTEM" then guarded(M.whisperSystem,...)
     elseif event=="PLAYER_ENTERING_WORLD" or event=="SHARD_TRANSFER" then
         local g=M.auto and M.auto.group
+        if event=="SHARD_TRANSFER" then M.sameLayerTick(true) end
         if event=="SHARD_TRANSFER" and g and g.blind and g.joinedAt then g.transfer=true end
         if event=="PLAYER_ENTERING_WORLD" then
             N.OwnDeath.seed(...)
@@ -3365,7 +3424,7 @@ local function dispatch(_,event,...)
     elseif event=="NAME_PLATE_UNIT_REMOVED" then M.releaseUnit(...)
     elseif event=="GROUP_ROSTER_UPDATE" then guarded(M.groupCheck); guarded(M.inviteTick)
     elseif event=="GUILD_ROSTER_UPDATE" then guarded(M.rosterUpdate)
-    elseif event=="PARTY_INVITE_REQUEST" then guarded(M.partyInvite,(...))
+    elseif event=="PARTY_INVITE_REQUEST" then guarded(M.partyInvite,...)
     elseif event=="CHAT_MSG_WHISPER_INFORM" then local text,who=...; guarded(M.draftSent,"WHISPER",text,who)
     elseif event=="CHAT_MSG_GUILD" then
         local text,who=...

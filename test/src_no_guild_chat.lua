@@ -17,7 +17,7 @@ for _,hidden in ipairs({false,true}) do
         H.clickWith(function() yes(N.Main.hopAny(p)) end)
         eq(#H.whoCalls(),1); eq(drafts,0); yes(N.Main.hopAnyState.round)
         H.deliver("WHO_LIST_UPDATE"); yes(#H.sent()>0)
-        for _,s in ipairs(H.sent()) do if s.prefix=="LayerSwap" then eq(s.kind,"WHISPER"); if hidden then yes(s.text:find(" r2 ",1,true)) end end end
+        for _,s in ipairs(H.sent()) do if s.prefix=="LayerSwap" then eq(s.kind,"WHISPER"); if hidden then yes(s.text:find(" r3 ",1,true)) end end end
         no(N.Main.error)
     end)
 end

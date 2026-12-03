@@ -41,7 +41,7 @@ test("Blind UI: existing layered report and host entrypoints become blind, never
     local N,M=setup()
     local record={src="we",zone=100,layer={ns="server",value="9000"}}
     local p=M.hopPreview(record); eq(p.label,"Hop (blind)"); yes(M.hopTo(record,p))
-    local s=H.sent()[#H.sent()]; eq(s.text,"inv layer <LS 100 25.0,75.0>")
+    local s=H.sent()[#H.sent()]; eq(s.text,"inv layer <LS 100 r3 25.0,75.0>")
     M.hopDone(); H.advance(61)
     _G.LayerSwapDB.book["Host Birch"]={zone=100,at=H.wall(),host=true}
     local c={name="Host Birch",short="host birch",unknownOwn=true}

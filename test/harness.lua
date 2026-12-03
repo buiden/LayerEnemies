@@ -1574,13 +1574,14 @@ test("addon never chats, invites, accepts, leaves or joins; sends only through W
             text=text:gsub('"SendChatMessage"','""'):gsub('"C_ChatInfo%.SendChatMessage"','""')
                 :gsub('C_ChatInfo%.SendChatMessage == nil','false'):gsub('_G%.SendChatMessage == nil','false')
         end
-        for _,word in ipairs({"SendChatMessage","RunMacroText","JoinChannel","UninviteUnit","ConfirmInviteUnit","ConvertToRaid","DeclineGroup","RequestInviteFromUnit","ConfirmLeaveParty"}) do
+        for _,word in ipairs({"SendChatMessage","RunMacroText","JoinChannel","UninviteUnit","ConfirmInviteUnit","ConvertToRaid","RequestInviteFromUnit","ConfirmLeaveParty"}) do
             -- 1.0 T3: Directory.lua joins its two channels (checked in the T3 tests)
             if not (file=="Directory" and word=="JoinChannel") then eq(text:find(word,1,true),nil,file.." mentions "..word) end
         end
         -- InviteUnit and C_PartyInfo: exactly once each, in Wire.lua only
         local function count(word) local n=0; for _ in text:gmatch("%f[%w_]"..word.."%f[^%w_]") do n=n+1 end; return n end
         eq(count("InviteUnit"),file=="Wire" and 1 or 0,file.." InviteUnit count"); eq(count("AcceptGroup"),file=="Wire" and 1 or 0,file.." AcceptGroup count"); eq(count("LeaveParty"),file=="Wire" and 1 or 0,file.." LeaveParty count"); eq(count("C_PartyInfo"),file=="Wire" and 1 or 0,file.." C_PartyInfo count")
+        eq(count("DeclineGroup"),file=="Wire" and 1 or 0,file.." DeclineGroup count")
         -- SendAddonMessage only in Wire.lua
         if file=="Wire" then yes(text:find("SendAddonMessage",1,true),"Wire sends")
         else eq(text:find("SendAddonMessage",1,true),nil,file.." mentions SendAddonMessage") end
@@ -2047,12 +2048,12 @@ local function rec(N,over)
 end
 test("hop line matches the LayerSwap grammar",function()
     local N=loadAddon(); local H=N.Hop
-    eq(H.line(1429,"7086",nil,.482,.425),"inv layer <LS 1429 want 7086-0 48.2,42.5>")
-    eq(H.line(1429,"7086",12,.482,.425),"inv layer <LS 1429 want 7086-12 48.2,42.5>")
-    eq(H.line(1429,"7091",3),"inv layer <LS 1429 want 7091-3>")
-    eq(H.line(1429,"7091",0,1,0),"inv layer <LS 1429 want 7091-0 100.0,0.0>")
-    eq(H.line(1429,"7091",0,1.2,.5),"inv layer <LS 1429 want 7091-0>")
-    eq(H.line(nil,"7086"),nil); eq(H.line(1429,"x7"),nil); eq(H.line(1429,"7086-4"),"inv layer <LS 1429 want 7086-0>"); eq(H.line(1429,"7086",-1),nil); eq(H.line(14.5,"7086"),nil)
+    eq(H.line(1429,"7086",nil,.482,.425),"inv layer <LS 1429 want 7086-0 r3 48.2,42.5>")
+    eq(H.line(1429,"7086",12,.482,.425),"inv layer <LS 1429 want 7086-12 r3 48.2,42.5>")
+    eq(H.line(1429,"7091",3),"inv layer <LS 1429 want 7091-3 r3>")
+    eq(H.line(1429,"7091",0,1,0),"inv layer <LS 1429 want 7091-0 r3 100.0,0.0>")
+    eq(H.line(1429,"7091",0,1.2,.5),"inv layer <LS 1429 want 7091-0 r3>")
+    eq(H.line(nil,"7086"),nil); eq(H.line(1429,"x7"),nil); eq(H.line(1429,"7086-4"),"inv layer <LS 1429 want 7086-0 r3>"); eq(H.line(1429,"7086",-1),nil); eq(H.line(14.5,"7086"),nil)
     -- what LayerSwap and Bulo parse out of it (study: first <LS...>, zone, want id, trailing pair within 0..100)
     local body=H.line(1429,"7086",12,.482,.425):match("^inv layer <LS([^<>]*)>$")
     eq(body:match("^%s*(%d+)"),"1429"); eq(body:match("want%s+(%d+%-%d+)"),"7086-12"); eq(body:match("(%d+%.?%d*),(%d+%.?%d*)%s*$"),"48.2")
@@ -2064,16 +2065,16 @@ test("hop sends exactly one whisper per click",function()
     yes(logged("[1] /le hop 1: one LayerSwap request whispered to Bob (Bulo)"))
     SlashCmdList.LAYERENEMIES("hop 1"); drain()
     eq(#sent,1); eq(sent[1].prefix,"LayerSwap"); eq(sent[1].kind,"WHISPER"); eq(sent[1].target,"Bob")
-    eq(sent[1].text,"inv layer <LS 100 want 8000-0 25.0,75.0>"); eq(#opened,0); eq(forbidden,0)
+    eq(sent[1].text,"inv layer <LS 100 want 8000-0 r3 25.0,75.0>"); eq(#opened,0); eq(forbidden,0)
     yes(logged("asked Bob (Bulo) for an invite to layer 8000. Accept the invite yourself; nothing else is sent."))
     eq(N.Main.invite.pending.name,"Bob"); eq(N.Main.hop.pending.name,"Bob")
     -- a LayerSwap book entry comes with the host's zoneUID; it goes before a Bulo line without the host flag
     N=loadAddon(); friends(N,{Alice=there()},{Cora=page({layer="8000-13"})}); advance(1); hopReport(1,8000)
     SlashCmdList.LAYERENEMIES("reports"); SlashCmdList.LAYERENEMIES("hop 1"); drain()
-    eq(#sent,1); eq(sent[1].target,"Cora"); eq(sent[1].text,"inv layer <LS 100 want 8000-13 25.0,75.0>")
+    eq(#sent,1); eq(sent[1].target,"Cora"); eq(sent[1].text,"inv layer <LS 100 want 8000-13 r3 25.0,75.0>")
     -- no position on a child map: the line goes without it
     N=loadAddon(); friends(N,{Bob=there({host=true})}); advance(1); hopReport(1,8000)
-    map=101; yes(hopNow(N,N.Store.rows(N.Main.store,clock,"reported")[1].record)); eq(#sent,1); eq(sent[1].text,"inv layer <LS 100 want 8000-0>")
+    map=101; yes(hopNow(N,N.Store.rows(N.Main.store,clock,"reported")[1].record)); eq(#sent,1); eq(sent[1].text,"inv layer <LS 100 want 8000-0 r3>")
     -- the map already shows another zone (no event yet): the live zone decides, so nothing is sent (مانع T5 S1)
     advance(61); map=200; no(hopNow(N,N.Store.rows(N.Main.store,clock,"reported")[1].record)); eq(#sent,1); yes(log[#log]:find("travel to",1,true))
 end)
@@ -2289,7 +2290,7 @@ test("guild L line without Bulo fills the host list",function()
     -- (0.4.0 review S2/M1: one name rule; another realm stays in the name, also for a spaced name)
     local list=N.Main.candidates(); eq(names(list),"Bob,Dan Lee-OtherRealm")
     eq(list[1].layer,"8000"); yes(list[1].host); eq(table.concat(list[1].sources,"+"),"Bulo")
-    yes(hopNow(N,rec(N))); eq(sent[1].target,"Bob"); eq(sent[1].text,"inv layer <LS 100 want 8000-0 25.0,75.0>"); eq(#sent,1)
+    yes(hopNow(N,rec(N))); eq(sent[1].target,"Bob"); eq(sent[1].text,"inv layer <LS 100 want 8000-0 r3 25.0,75.0>"); eq(#sent,1)
     -- not in a guild, or ignored: not read
     inGuild=false; line("L 7000|100|h","Gus"); inGuild=true
     clientIgnored=true; line("L 7000|100|h","Ivy"); clientIgnored=false
@@ -2312,7 +2313,7 @@ test("hop: own layer is the confirmed one, never a stale server key (مانع T2
     chatBox()
     local r=rec(N,{layer={ns="server",value="7086"}}); eq(N.Record.relation(r,N.Store.own(N.Main.store,clock)),"unknown")
     yes(hopNow(N,r)); drain(); eq(#sent,1); eq(#opened,0); eq(sent[1].target,"Bob")
-    eq(sent[1].text,"inv layer <LS 100 25.0,75.0>"); eq(lines("on your layer already"),0)
+    eq(sent[1].text,"inv layer <LS 100 r3 25.0,75.0>"); eq(lines("on your layer already"),0)
     SlashCmdList.LAYERENEMIES("list"); yes(logged("Your server key: Unknown")); yes(logged("Your layer: Unknown"))
 end)
 test("hop: an ambiguous own key is never a certain same layer (مانع T2 S3)",function()
@@ -2950,7 +2951,7 @@ test("0.3.1 T3 / PR3: unknown hosts are listed and Hop makes one unconstrained a
     eq(#log>0 and log[#log]:find("mouse over",1,true),nil)
     eq(#sent,0); eq(#opened,0,"listing still does nothing")
     slash("hop host 1"); eq(#sent,1); eq(#opened,0)
-    eq(sent[1].text,"inv layer <LS 100 25.0,75.0>"); eq(sent[1].target,"Bob")
+    eq(sent[1].text,"inv layer <LS 100 r3 25.0,75.0>"); eq(sent[1].target,"Bob")
     slash("ask 1"); eq(#sent,1); eq(#opened,0); yes(log[#log]:find(HINT,1,true),"legacy named ask still refuses")
     -- The pending one-click request prevents a second ask, with either row flag.
     local row=N.Main.candidates()[1]; no(N.Main.hopHostTo(row,nil)); eq(#sent,1)
@@ -2961,7 +2962,7 @@ test("0.3.1 T3 / PR3: unknown hosts are listed and Hop makes one unconstrained a
     establish(N); log={}; slash("list"); no(logged(HINT),"no hint once known")
     log={}; slash("hosts"); no(logged(HINT)); yes(logged("1. Bob | layer 8000 | Bulo | host"))
     slash("hop host 1"); eq(#sent,2); eq(sent[2].prefix,"LayerSwap"); eq(sent[2].kind,"WHISPER"); eq(sent[2].target,"Bob")
-    eq(sent[2].text,"inv layer <LS 100 want 8000-0 25.0,75.0>"); eq(forbidden,0)
+    eq(sent[2].text,"inv layer <LS 100 want 8000-0 r3 25.0,75.0>"); eq(forbidden,0)
 end)
 test("0.3.1 T3: Invite.collect marks rows while unknown; a report hop never picks them",function()
     local N=loadAddon(); guildLine("L 8000|100|h","Bob")
@@ -2986,12 +2987,12 @@ end)
 test("0.3.1 T2: /le hop host sends one LayerSwap whisper through Hop.request, with its cooldowns",function()
     local N=loadAddon(); establish(N); guildLine("L 8000|100|h","Bob"); guildLine("L 9000|100|-","Dan")
     slash("hosts"); yes(logged("/le hop host <number>"),"names the command")
-    slash("hop host 1"); eq(#sent,1); eq(sent[1].target,"Bob"); eq(sent[1].text,"inv layer <LS 100 want 8000-0 25.0,75.0>")
+    slash("hop host 1"); eq(#sent,1); eq(sent[1].target,"Bob"); eq(sent[1].text,"inv layer <LS 100 want 8000-0 r3 25.0,75.0>")
     yes(logged("asked Bob (Bulo) for an invite to layer 8000. Accept the invite yourself; nothing else is sent."))
     eq(N.Main.hop.pending.name,"Bob"); eq(N.Main.invite.pending.target,"8000")
     slash("hop host 1"); eq(#sent,1); yes(log[#log]:find("Bob was asked 0 s ago",1,true),log[#log])
     slash("hop host 2"); eq(#sent,1); yes(log[#log]:find("one ask every 10 s",1,true),log[#log])
-    advance(10); slash("hosts"); slash("hop host 2"); eq(#sent,2); eq(sent[2].target,"Dan"); eq(sent[2].text,"inv layer <LS 100 want 9000-0 25.0,75.0>")
+    advance(10); slash("hosts"); slash("hop host 2"); eq(#sent,2); eq(sent[2].target,"Dan"); eq(sent[2].text,"inv layer <LS 100 want 9000-0 r3 25.0,75.0>")
     grouped=true; advance(60); slash("hosts"); slash("hop host 1"); eq(#sent,2); yes(log[#log]:find("leave your current group first",1,true))
     eq(forbidden,0)
 end)
@@ -3033,7 +3034,7 @@ test("0.3.1 T4: a heard|h reply from the asked player is remembered for 12 minut
     -- the Bulo line goes; Bob stays a LayerSwap host with uid 12
     N.Main.guildLines.Bob=nil
     local list=N.Main.candidates(); eq(#list,1); eq(list[1].name,"Bob"); eq(list[1].uid,12); eq(table.concat(list[1].sources,"+"),"LayerSwap")
-    advance(60); slash("hosts"); slash("hop host 1"); eq(#sent,2); eq(sent[2].text,"inv layer <LS 100 want 8000-12 25.0,75.0>")
+    advance(60); slash("hosts"); slash("hop host 1"); eq(#sent,2); eq(sent[2].text,"inv layer <LS 100 want 8000-12 r3 25.0,75.0>")
     -- a "-" reply removes him
     reply("heard Me|8000-12|100|-"); eq(N.Main.heard.heard.Bob,nil); eq(#N.Main.candidates(),0)
     -- 12 minutes later the entry is gone
@@ -3135,7 +3136,7 @@ test("0.3.1 fix S1 / PR3: unknown report hops are unconstrained; layered helpers
     local r=N.Main.hopList.records[1]; local p=N.Main.hopPreview(r)
     yes(p.enabled); eq(p.label,"Hop (blind)")
     slash("hop 1"); eq(#opened,0); eq(#sent,1); eq(sent[1].target,"Alpha")
-    eq(sent[1].text,"inv layer <LS 100 25.0,75.0>")
+    eq(sent[1].text,"inv layer <LS 100 r3 25.0,75.0>")
     no(N.Main.hopTo(r,p)); eq(#opened,0); eq(#sent,1,"pending ask prevents a repeat")
     -- PR3 replaces all Reported row hop actions with one blind control.
     local U=N.UI; U.toggle(); U.select("reported")
@@ -3609,7 +3610,7 @@ test("0.4 host saved: the window line and toggle",function()
 end)
 
 -- 0.4.0 Task 8: hiccup-free hop. Accept only the asked host's invite, leave only that group, after the move.
-local function inviteFrom(name) popup.shown=true; popup.inviteAccepted=nil; deliver("PARTY_INVITE_REQUEST",name,false,false,false,true,false,false,"Player-1-0001",false); drain() end
+local function inviteFrom(name) popup.shown=true; popup.inviteAccepted=nil; deliver("PARTY_INVITE_REQUEST",name,false,false,false,true,true,false,"Player-1-0001",false); drain() end
 local function joinParty(name) grouped=true; units.party1={name=name,leader=true}; deliver("GROUP_ROSTER_UPDATE"); drain() end
 -- with Bulo installed (askBob) its layer moves; without it, two rounds of two NPC kinds (the zoneUID change resets
 -- the votes, the second round confirms the new layer)
@@ -4006,15 +4007,15 @@ test("0.3.1 S1 narrowed / PR3: blind union ignores all three former layer-specif
     guildLine("L 9000|100|h","Alpha"); hopReport(301,8000,"Alpha")
     slash("reports"); local r=N.Main.hopList.records[1]; yes(r)
     local p=N.Main.hopPreview(r); yes(p.enabled); eq(p.label,"Hop (blind)")
-    slash("hop 1"); eq(#opened,0); eq(#sent,1); eq(sent[1].text,"inv layer <LS 100 25.0,75.0>")
+    slash("hop 1"); eq(#opened,0); eq(#sent,1); eq(sent[1].text,"inv layer <LS 100 r3 25.0,75.0>")
     -- The same existing unconstrained shape reaches a LayerSwap table host.
     N=loadAddon(); chatBox(); advance(1); LayerSwapDB={book={Alpha=page({layer="8000-3"})}}; hopReport(301,8000,"Alpha")
     slash("reports"); r=N.Main.hopList.records[1]; p=N.Main.hopPreview(r); yes(p.enabled); eq(p.label,"Hop (blind)")
-    slash("hop 1"); eq(#opened,0); eq(#sent,1); eq(sent[1].text,"inv layer <LS 100 25.0,75.0>"); LayerSwapDB=nil
+    slash("hop 1"); eq(#opened,0); eq(#sent,1); eq(sent[1].text,"inv layer <LS 100 r3 25.0,75.0>"); LayerSwapDB=nil
     -- A plain reporter no longer forces a layer-specific preference over the union.
     N=loadAddon(); chatBox(); advance(1); guildLine("L 8000|100|h","Alpha"); hopReport(301,8000,"Scout")
     slash("reports"); r=N.Main.hopList.records[1]; p=N.Main.hopPreview(r); yes(p.enabled); eq(p.label,"Hop (blind)")
-    slash("hop 1"); eq(#opened,0); eq(#sent,1); eq(sent[1].target,"Alpha"); eq(sent[1].text,"inv layer <LS 100 25.0,75.0>")
+    slash("hop 1"); eq(#opened,0); eq(#sent,1); eq(sent[1].target,"Alpha"); eq(sent[1].text,"inv layer <LS 100 r3 25.0,75.0>")
 end)
 test("0.3.1 extra: a readable zone change clears the /le hosts numbers",function()
     local N=loadAddon(); establish(N); chatBox(); guildLine("L 8000|100|h","Alpha"); slash("hosts"); yes(N.Main.hostList)
@@ -7452,7 +7453,7 @@ end)
 test("hop-any 49 rows send eight initially then the whole list within 45 rounds",function()
     local N=anyFixture(); anyClick(N); advance(1); eq(#sent,0)
     deliver("WHO_LIST_UPDATE"); eq(#sent,8); eq(#whoRead,49)
-    eq(sent[1].text,"inv layer <LS 100 not 7086-0 25.0,75.0>")
+    eq(sent[1].text,"inv layer <LS 100 not 7086-0 r3 25.0,75.0>")
     local req=N.GuildHost.parse(sent[1].text); yes(req); eq(req.nots[1],"7086-0")
     for i=9,49 do advance(.5); eq(#sent,i-1); advance(.5); eq(#sent,i) end
     for _=1,120 do advance(1); deliver("WHO_LIST_UPDATE"); eq(#sent,49) end
@@ -7785,7 +7786,7 @@ test("hop-any accepted hop still waiting for group blocks a new search",function
 end)
 test("hop-any line requires valid coordinates and never fabricates a position",function()
     local N=anyFixture(); local Hp=N.Hop
-    eq(Hp.lineNot(100,"7086-8",0,1),"inv layer <LS 100 not 7086-0 0.0,100.0>")
+    eq(Hp.lineNot(100,"7086-8",0,1),"inv layer <LS 100 not 7086-0 r3 0.0,100.0>")
     for _,bad in ipairs({secret,-1,1.1,".5"}) do eq(Hp.lineNot(100,"7086",bad,.5),nil) end
     C_Map.GetPlayerMapPosition=function() return nil end; anyClick(N); eq(#whoCalls,0); eq(#sent,0)
 end)

@@ -50,7 +50,7 @@ H.test("Parity pace: hidden click blocks combat and estimate hold, no r2 before 
     H.combat(true); no(N.Main.blindPreview().enabled,"combat disables hidden ask"); no(N.Main.hopAny())
     H.combat(false); yes(N.Main.blindPreview().enabled)
     yes(N.Main.hopAny()); local found=false
-    for _,s in ipairs(H.sent()) do if s.prefix=="LayerSwap" then found=true; eq(s.text,"inv layer <LS 100 r2 25.0,75.0>") end end
+    for _,s in ipairs(H.sent()) do if s.prefix=="LayerSwap" then found=true; eq(s.text,"inv layer <LS 100 r3 25.0,75.0>") end end
     yes(found); N.Main.hopAnyStop()
     for i=1,10 do N.Trust.paceMove(LayerEnemiesDB.hopLimit,1000+i) end
     H.wall(1010); H.clock(200); local p=N.Main.blindPreview()

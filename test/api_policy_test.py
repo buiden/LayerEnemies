@@ -19,6 +19,16 @@ def presence_policy(source, filename):
 
 
 class ApiPolicyTests(unittest.TestCase):
+    def test_decline_group_has_only_wire_owner(self):
+        for access in ('DeclineGroup', '_G.DeclineGroup', '_G["DeclineGroup"]',
+                       '_G["Decline".."Group"]'):
+            source = 'if false then local fn=' + access + ' end'
+            VERIFY['check_api_policy'](source, 'Wire.lua')
+            for name in ('Main.lua', 'Adapters.lua', 'SameLayer.lua', 'Hop.lua'):
+                with self.subTest(access=access, name=name), self.assertRaisesRegex(AssertionError, 'Wire.lua'):
+                    VERIFY['check_api_policy'](source, name)
+        VERIFY['check_api_policy']('-- DeclineGroup\nlocal text="DeclineGroup"', 'Main.lua')
+
     def test_presence_owners_and_no_subscription(self):
         for path in (Path(__file__).resolve().parents[1] / 'LayerEnemies').glob('*.lua'):
             presence_policy(path.read_text(), path.name)

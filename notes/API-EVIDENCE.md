@@ -1,5 +1,34 @@
 # API evidence
 
+## Same-layer invitation decline (1.3.3)
+
+Read-only donor evidence: LayerSwap **1.14.69**, `LayerSwap.lua` 8697–8726,
+4821–4823 and 2509–2511; BuloLayerForever **3.0.49**, `Ask.lua` 1127–1170
+and 1215–1219 (line numbers after CR stripping). Both interpret the sixth
+`PARTY_INVITE_REQUEST` argument as `isXShard`: exactly `false` means same
+shard; `true` means another shard. This is **the donors' reading, unproven by
+us**. Neither the installed game's argument delivery nor its reliability was
+measured. Missing or secret sixth arguments cause no decline and retain the
+previous invitation path. The count and distrust switch are session-only.
+
+The previously pinned Forever UI mirror
+`bebcb6bf309cf41b41bd74f8ca651e6a105b2676` was read again: Classic
+`Blizzard_Game/Classic/EventImplementation.lua` 61–71 names argument six
+`isXShard`, formats `INVITATION`/`INVITATION_XREALM` with the inviter, optionally
+appends `ACCEPTING_INVITE_WILL_REMOVE_QUEUE`, and displays `PARTY_INVITE`.
+The popup's `inviteAccepted` flag suppresses its decline-on-hide path.
+Wire owns the one protected decline API lookup; it marks before hiding and
+closes only an exactly matching readable invitation, immediately and next
+frame, with a new-invite generation guard. Unreadable or different popup text
+is left visible. These source facts and mock lifecycle tests do **not** prove
+native event ordering, popup timing, action permission or taint behavior.
+
+`C_FriendList.GetFriendInfo` is queried by full and short name under `pcall`;
+a readable nil result is treated as a miss. A missing/throwing API, secret
+result/name or unreadable guild membership leaves the invite to the player.
+Real friend-list readiness and the donors' sixth-argument interpretation
+remain unverified. **Not tested in game** (alpha, owner's decision).
+
 Checked the Forever-era Blizzard UI mirror commit
 70ef1b2fd78061a73f886c4a1e79dc5b5cff6d5e by fetching the named
 API documentation files read-only. This is source-level evidence, not a real

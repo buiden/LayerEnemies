@@ -108,7 +108,7 @@ def lua_references(tokens):
 # and escaping _G are refused rather than guessed. No addon code is executed.
 LUA_TOKENS = re.compile(r'''(?P<space>\s+)|(?P<comment>--(?:\[(?P<ceq>=*)\[.*?\](?P=ceq)\]|[^\n]*))|(?P<long>\[(?P<eq>=*)\[.*?\](?P=eq)\])|(?P<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<name>[A-Za-z_][A-Za-z_0-9]*)|(?P<concat>\.\.)|(?P<symbol>.)''', re.S)
 API_OWNERS = {word: 'Adapters.lua' for word in ('C_FriendList', 'SendWho', 'GetNumWhoResults', 'GetWhoInfo', 'SetWhoToUi', 'FriendsFrame', 'LFGWhoListFrame', 'WhoFrame')}
-API_OWNERS.update({word: 'Wire.lua' for word in ('C_PartyInfo', 'InviteUnit', 'AcceptGroup', 'LeaveParty')})
+API_OWNERS.update({word: 'Wire.lua' for word in ('C_PartyInfo', 'InviteUnit', 'AcceptGroup', 'DeclineGroup', 'LeaveParty')})
 API_OWNERS['ChatFrame_AddMessageEventFilter'] = 'Wire.lua'
 API_OWNERS['UnitPhaseReason'] = 'Adapters.lua'
 
@@ -516,7 +516,8 @@ def check_global_writes(path):
 # output is rebuilt in serial test order and must cover the full --list exactly once.
 RESULT_RE = re.compile(r'RESULT: (\d+) tests passed, (\d+) failed, (\d+) assertions')
 PY_SUITES = [['-I', '-B', 'test/test_verify.py'], ['-I', 'test/api_policy_test.py'], ['-I', 'test/flh_mutants_test.py'],
-             ['-I', 'test/harness_sources_test.py'], ['-I', '-B', 'test/call_assets_test.py']]
+             ['-I', 'test/harness_sources_test.py'], ['-I', '-B', 'test/call_assets_test.py'], ['-I', 'test/rules3_mutants.py']]
+RULES3_SUITES = {'test/src_rules3.lua': 'Rules3:', 'test/src_same_layer.lua': 'SameLayer:'}
 
 
 def default_jobs():
@@ -541,6 +542,8 @@ def harness_list():
             names.append(m[2])
     count = re.search(r'\x1eCOUNT (\d+)', out)
     assert count and int(count[1]) == len(names) > 0, 'harness --list incomplete'
+    for file, prefix in RULES3_SUITES.items():
+        assert (ROOT / file).is_file() and any(n.startswith(prefix) for n in names), file + ' not loaded'
     return names
 
 
@@ -633,7 +636,7 @@ def main(argv=()):
         check_global_writes(file)
     for forbidden in ('COMBAT_LOG_EVENT_UNFILTERED', 'JoinTemporaryChannel', 'JoinPermanentChannel',
                       'RunMacroText', 'UninviteUnit', 'ConfirmInviteUnit', 'ConfirmLeaveParty',
-                      'ConvertToRaid', 'DeclineGroup', 'RequestInviteFromUnit'):
+                      'ConvertToRaid', 'RequestInviteFromUnit'):
         assert forbidden not in addon_text, 'Unexpected outgoing/forbidden API: ' + forbidden
     # Inspect even dormant code: only Wire's one addon-send access is permitted.
     for file in (ROOT / 'LayerEnemies').glob('*.lua'):
@@ -642,11 +645,11 @@ def main(argv=()):
     # once each and C_PartyInfo only in Wire.lua
     wire = (ROOT / 'LayerEnemies/Wire.lua').read_text()
     check_route_policy(wire)
-    for word in ('InviteUnit', 'AcceptGroup', 'LeaveParty', 'C_PartyInfo'):
+    for word in ('InviteUnit', 'AcceptGroup', 'DeclineGroup', 'LeaveParty', 'C_PartyInfo'):
         users = sorted(p.name for p in (ROOT / 'LayerEnemies').glob('*.lua')
                        if re.search(r'\b' + word + r'\b', p.read_text()))
         assert users in ([], ['Wire.lua']), word + ' outside Wire.lua: ' + ', '.join(users)
-    for word in ('InviteUnit', 'AcceptGroup', 'LeaveParty'):
+    for word in ('InviteUnit', 'AcceptGroup', 'DeclineGroup', 'LeaveParty'):
         calls = len(re.findall(r'\b' + word + r'\b', wire))
         assert calls == 1, word + ' must appear exactly once in Wire.lua, found %d' % calls
     # 1.0 directory channels: join, leave and roster selection exactly once each, in Directory.lua only
@@ -700,6 +703,7 @@ def main(argv=()):
         subprocess.run([sys.executable, '-I', 'test/api_policy_test.py'], cwd=ROOT, check=True)
         subprocess.run([sys.executable, '-I', 'test/flh_mutants_test.py'], cwd=ROOT, check=True)
         subprocess.run([sys.executable, '-I', 'test/harness_sources_test.py'], cwd=ROOT, check=True)
+        subprocess.run([sys.executable, '-I', 'test/rules3_mutants.py'], cwd=ROOT, check=True)
     shipped = payload_files(listed)
     check_media()
     check_call_text()

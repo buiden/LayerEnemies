@@ -1,5 +1,19 @@
 # Third-party provenance
 
+## Rules 3 and same-layer invitations (1.3.3)
+
+LayerSwap **1.14.69** and BuloLayerForever **3.0.49** were read as data for
+request marks, reply letters, and the bounded same-layer decline method.
+The sixth invite argument's meaning is the donors' reading, not a client
+measurement by us. The 2026-11-22 LayerSwap **1.14.44** and Bulo **3.0.37**
+readers were also checked for backwards compatibility. Synthetic wire vectors
+were built with the repository's literal tokenizer and fixture serializer;
+only wire strings and version numbers are retained. No donor code, assets or
+libraries were copied, translated, bundled or executed. Bulo's no-reuse notice
+was observed; this is an independent implementation of the described method.
+No send route, host rules minimum, host reply letter or saved setting is added.
+Native behavior and interoperability are not tested in game.
+
 ## Hidden-layer host parity
 
 LayerSwap 1.14.44 and BuloLayerForever 3.0.37 were inspected read-only for

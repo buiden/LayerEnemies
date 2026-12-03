@@ -539,6 +539,32 @@ function A.guildMember(name)
     if other then return false end
     return #found==1 and found[1]
 end
+-- true: friend or guildmate; false: both readable and absent; nil: unknown.
+-- A named lookup returning nil is a readable miss, not an unavailable API.
+function A.socialContact(name)
+    local full,_,target=N.Invite.name(name)
+    if not full then return nil end
+    local member=A.guildMember(full)
+    if member==true then return true end
+    local guild=S.call(IsInGuild)
+    if guild==false then member=false end
+    local ok,friend=pcall(function()
+        local api=C_FriendList
+        if not S.tab(api) or S.secret(api.GetFriendInfo) or type(api.GetFriendInfo)~="function" then return nil end
+        local unknown=false
+        for _,query in ipairs({full,base(target)}) do
+            local read,info=pcall(api.GetFriendInfo,query)
+            if not read or S.secret(info) then unknown=true
+            elseif info~=nil then
+                if not S.tab(info) or not S.str(info.name,100) then unknown=true
+                else return true end
+            end
+        end
+        if not unknown then return false end
+    end)
+    if ok and friend==true then return true end
+    if ok and friend==false and member==false then return false end
+end
 -- A complete membership snapshot for watch-list removal. Offline is still a
 -- member; a partial/unreadable roster proves no departures. No new roster request.
 -- Full character identity for shared-audience exclusion. Only roster/unit names
