@@ -15,9 +15,10 @@ still unaccepted and no more than 120 seconds old, the inviter is a name that
 ask reached, and a fully readable guild roster and character friend list have
 no matching name. Any match protects the invite, even an offline member or a
 namesake in another realm; missing, partial or unreadable lists also leave it
-to you. It does this only outside groups and instances, at most five attempts
+to you. If your character is in no guild, LE never declines (it can't confirm the
+inviter isn't a guildmate). It does this only outside groups and instances, at most five attempts
 per ask; the sixth and unreadable/social cases are left to you, not auto-accepted.
-A declined same-layer invite doesn't end the search; any other invite does, as before.
+A declined same-layer invite doesn't end the search; other invites do, as before, except from names already marked failed in this round (unchanged from 1.3.2).
 If a host marked same layer nevertheless moves you, LE declines no more invites
 until reload. This also applies with Auto accept and leave off; it adds no option,
 saved field, new send or repeat ask. Without a click-started ask nothing is declined.
